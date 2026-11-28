@@ -15,8 +15,8 @@ from ddgs import DDGS
 app = Flask(__name__, template_folder=".")
 
 # Впиши токен и свой ID здесь для теста на ПК (для GitHub лучше оставить пустыми и задать в Bothost)
-TG_TOKEN = os.getenv("9029263413:AAFoyRoa-mufQslUEZcjrpjVHNLB3eRo_Pg", "") or os.getenv("TG_NOTIFY_TOKEN", "")
-TG_CHAT_ID = os.getenv("5732147169", "")
+TG_TOKEN = os.getenv("BOT_TOKEN") or os.getenv("TG_NOTIFY_TOKEN", "")
+TG_CHAT_ID = os.getenv("TG_CHAT_ID", "5732147169")
 
 DATA_DIR = os.getenv("DATA_DIR", ".")
 os.makedirs(DATA_DIR, exist_ok=True)

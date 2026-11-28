@@ -22,7 +22,7 @@ DATA_DIR = os.getenv("DATA_DIR", ".")
 os.makedirs(DATA_DIR, exist_ok=True)
 DB_FILE = os.path.join(DATA_DIR, "models.json")
 
-if not os.path.exists(DB_FILE) and os.path.exists("models.json"):
+if os.path.exists("models.json"):
     shutil.copy("models.json", DB_FILE)
 
 def extract_int_price(price_str: str) -> int:

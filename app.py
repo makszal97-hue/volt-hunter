@@ -36,12 +36,8 @@ def send_tg_alert(text: str):
     if not TG_TOKEN or not TG_CHAT_ID:
         return
     try:
-            url = "https://api.telegram." + "org/bot" + TG_TOKEN + "/sendMessage"
-            data = urllib.parse.urlencode({
-            "chat_id": TG_CHAT_ID,
-            "text": text,
-            "parse_mode": "HTML"
-        }).encode("utf-8")
+        url = "https://api.telegram." + "org/bot" + TG_TOKEN + "/sendMessage"
+        data = urllib.parse.urlencode({"chat_id": TG_CHAT_ID, "text": text, "parse_mode": "HTML"}).encode("utf-8")
         urllib.request.urlopen(url, data=data, timeout=10)
     except Exception as e:
         print(f"Ошибка отправки в ТГ: {e}", flush=True)

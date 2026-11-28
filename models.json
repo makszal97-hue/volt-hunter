@@ -2451,3 +2451,236 @@
     ]
   }
 ]
+  {
+    "name": "Kugoo S3",
+    "category": "Бюджетный электросамокат",
+    "specs": "350W • 36V 6Ah • до 30 км/ч • вес 11.5 кг",
+    "price_new": "от 18 000 ₽",
+    "price_used": "от 10 000 ₽",
+    "keywords": ["kugoo", "куго", "s3", "с3"]
+  },
+  {
+    "name": "Kugoo S3 Pro",
+    "category": "Бюджетный электросамокат",
+    "specs": "350W • 36V 7.8Ah • до 30 км/ч • перфорированные колеса",
+    "price_new": "от 21 000 ₽",
+    "price_used": "от 12 000 ₽",
+    "keywords": ["kugoo", "куго", "s3 pro", "с3 про"]
+  },
+  {
+    "name": "Kugoo Kirin S1 Plus",
+    "category": "Бюджетный электросамокат",
+    "specs": "350W • 36V 7.5Ah • до 30 км/ч • вес 12.5 кг",
+    "price_new": "от 22 000 ₽",
+    "price_used": "от 13 000 ₽",
+    "keywords": ["kugoo", "куго", "s1", "s1 plus", "с1"]
+  },
+  {
+    "name": "Kugoo Kirin S4",
+    "category": "Городской электросамокат",
+    "specs": "500W • 36V 10Ah • до 40 км/ч • 10\" колеса",
+    "price_new": "от 31 000 ₽",
+    "price_used": "от 20 000 ₽",
+    "keywords": ["kugoo", "куго", "s4", "с4"]
+  },
+  {
+    "name": "Kugoo Kirin L2 Pro Plus",
+    "category": "Бюджетный электросамокат",
+    "specs": "350W • 36V 10.4Ah • до 30 км/ч • вес 14 кг",
+    "price_new": "от 23 000 ₽",
+    "price_used": "от 14 000 ₽",
+    "keywords": ["kugoo", "куго", "l2", "l2 pro", "л2"]
+  },
+  {
+    "name": "Kugoo HX Pro",
+    "category": "Городской электросамокат",
+    "specs": "350W • 36V 12.8Ah • до 30 км/ч • съемная батарея в стойке",
+    "price_new": "от 29 000 ₽",
+    "price_used": "от 18 000 ₽",
+    "keywords": ["kugoo", "куго", "hx", "hx pro"]
+  },
+  {
+    "name": "Kugoo Kirin M2 Plus",
+    "category": "Городской электросамокат",
+    "specs": "350W • 36V 8Ah • до 32 км/ч • съемное сиденье",
+    "price_new": "от 26 000 ₽",
+    "price_used": "от 16 000 ₽",
+    "keywords": ["kugoo", "куго", "m2", "m2 plus", "м2"]
+  },
+  {
+    "name": "Kugoo Kirin M3 Pro",
+    "category": "Городской электросамокат",
+    "specs": "600W • 36V 13Ah • до 42 км/ч • 10\" колеса • NFC",
+    "price_new": "от 39 000 ₽",
+    "price_used": "от 26 000 ₽",
+    "keywords": ["kugoo", "куго", "m3", "m3 pro", "м3"]
+  },
+  {
+    "name": "Kugoo Max Speed",
+    "category": "Городской электросамокат",
+    "specs": "600W • 48V 11Ah • до 45 км/ч • сиденье в комплекте",
+    "price_new": "от 35 000 ₽",
+    "price_used": "от 22 000 ₽",
+    "keywords": ["kugoo", "куго", "max speed", "макс спид"]
+  },
+  {
+    "name": "Kugoo Kirin M4 Pro",
+    "category": "Городской электросамокат",
+    "specs": "600W • 48V 18Ah • до 45 км/ч • сиденье в комплекте",
+    "price_new": "от 41 000 ₽",
+    "price_used": "от 27 000 ₽",
+    "keywords": ["kugoo", "куго", "m4", "m4 pro", "м4 про"]
+  },
+  {
+    "name": "Kugoo Kirin M4 Pro Max",
+    "category": "Мощный электросамокат",
+    "specs": "2x800W (1600W) • 48V 18Ah • до 60 км/ч • полный привод",
+    "price_new": "от 55 000 ₽",
+    "price_used": "от 39 000 ₽",
+    "keywords": ["kugoo", "куго", "m4 pro max", "м4 про макс"]
+  },
+  {
+    "name": "Kugoo Kirin M5 Pro",
+    "category": "Внедорожный электросамокат",
+    "specs": "1200W • 48V 22.5Ah • до 55 км/ч • 11\" колеса • кофр",
+    "price_new": "от 62 000 ₽",
+    "price_used": "от 45 000 ₽",
+    "keywords": ["kugoo", "куго", "m5", "m5 pro", "м5 про"]
+  },
+  {
+    "name": "Kugoo Kirin C1 Plus",
+    "category": "Электроскутер / Ситибайк",
+    "specs": "500W • 48V 11Ah • до 40 км/ч • 14\" колеса • корзина",
+    "price_new": "от 38 000 ₽",
+    "price_used": "от 25 000 ₽",
+    "keywords": ["kugoo", "куго", "c1", "c1 plus", "с1 плюс"]
+  },
+  {
+    "name": "Kugoo Kirin C1 Pro Plus",
+    "category": "Электроскутер / Ситибайк",
+    "specs": "600W • 48V 15Ah • до 45 км/ч • 14\" колеса • двухместный",
+    "price_new": "от 46 000 ₽",
+    "price_used": "от 32 000 ₽",
+    "keywords": ["kugoo", "куго", "c1 pro", "с1 про"]
+  },
+  {
+    "name": "Kugoo Kirin F1 Pro",
+    "category": "Городской электросамокат",
+    "specs": "800W • 48V 15.6Ah • до 48 км/ч • вес 29 кг",
+    "price_new": "от 57 000 ₽",
+    "price_used": "от 41 000 ₽",
+    "keywords": ["kugoo", "куго", "f1", "f1 pro", "ф1 про"]
+  },
+  {
+    "name": "Kugoo Kirin F3 Plus",
+    "category": "Городской электросамокат",
+    "specs": "1000W • 48V 20.8Ah • до 50 км/ч • запас хода до 80 км",
+    "price_new": "от 63 000 ₽",
+    "price_used": "от 46 000 ₽",
+    "keywords": ["kugoo", "куго", "f3", "f3 plus", "ф3 плюс"]
+  },
+  {
+    "name": "Kugoo Kirin F3 Pro Max",
+    "category": "Мощный электросамокат",
+    "specs": "2x1100W (2200W) • 52V 23.4Ah • до 66 км/ч • полный привод",
+    "price_new": "от 82 000 ₽",
+    "price_used": "от 60 000 ₽",
+    "keywords": ["kugoo", "куго", "f3 pro max", "ф3 про макс"]
+  },
+  {
+    "name": "Kugoo Kirin F4 Pro",
+    "category": "Гиперсамокат",
+    "specs": "2x1400W (2800W) • 60V 26Ah • до 75 км/ч • гидравлика • NFC",
+    "price_new": "от 128 000 ₽",
+    "price_used": "от 95 000 ₽",
+    "keywords": ["kugoo", "куго", "f4", "f4 pro", "ф4 про"]
+  },
+  {
+    "name": "Kugoo Kirin G1",
+    "category": "Внедорожный электросамокат",
+    "specs": "2x1000W (2000W) • 52V 18.2Ah • до 60 км/ч • полный привод",
+    "price_new": "от 74 000 ₽",
+    "price_used": "от 52 000 ₽",
+    "keywords": ["kugoo", "куго", "g1", "г1", "kirin g1"]
+  },
+  {
+    "name": "Kugoo G-Booster",
+    "category": "Внедорожный электросамокат",
+    "specs": "2x1200W (2400W) • 48V 23Ah • до 60 км/ч • легенда оффроуда",
+    "price_new": "от 79 000 ₽",
+    "price_used": "от 55 000 ₽",
+    "keywords": ["kugoo", "куго", "g-booster", "g booster", "джи бустер"]
+  },
+  {
+    "name": "Kugoo Kirin G2 Pro",
+    "category": "Городской электросамокат",
+    "specs": "600W • 48V 15Ah • до 45 км/ч • эластомерная подвеска",
+    "price_new": "от 48 000 ₽",
+    "price_used": "от 34 000 ₽",
+    "keywords": ["kugoo", "куго", "g2 pro", "г2 про", "kirin g2"]
+  },
+  {
+    "name": "Kugoo Kirin G2 Max",
+    "category": "Городской электросамокат",
+    "specs": "800W • 48V 20.8Ah • до 50 км/ч • съемное сиденье",
+    "price_new": "от 58 000 ₽",
+    "price_used": "от 42 000 ₽",
+    "keywords": ["kugoo", "куго", "g2 max", "г2 макс"]
+  },
+  {
+    "name": "Kugoo Kirin G3 Pro",
+    "category": "Мощный электросамокат",
+    "specs": "2x1200W (2400W) • 52V 23.2Ah • до 65 км/ч • съемный АКБ",
+    "price_new": "от 105 000 ₽",
+    "price_used": "от 78 000 ₽",
+    "keywords": ["kugoo", "куго", "g3 pro", "г3 про", "kirin g3"]
+  },
+  {
+    "name": "Kugoo Kirin G4",
+    "category": "Мощный электросамокат",
+    "specs": "2000W • 60V 20Ah • до 70 км/ч • 11\" слики",
+    "price_new": "от 82 000 ₽",
+    "price_used": "от 60 000 ₽",
+    "keywords": ["kugoo", "куго", "g4", "г4", "kirin g4"]
+  },
+  {
+    "name": "Kugoo Kirin G4 Max",
+    "category": "Гиперсамокат",
+    "specs": "2x1600W (3200W) • 60V 35.2Ah • до 86 км/ч • 12\" колеса",
+    "price_new": "от 155 000 ₽",
+    "price_used": "от 115 000 ₽",
+    "keywords": ["kugoo", "куго", "g4 max", "г4 макс", "ги4 макс"]
+  },
+  {
+    "name": "Kugoo Kirin G4 Pro",
+    "category": "Гиперсамокат",
+    "specs": "3900W • 60V 35.2Ah • до 85 км/ч • вес 58 кг • 12\" колеса",
+    "price_new": "от 195 000 ₽",
+    "price_used": "от 145 000 ₽",
+    "keywords": ["kugoo", "куго", "g4 pro", "г4 про"]
+  },
+  {
+    "name": "Kugoo Kirin LX 10 Plus",
+    "category": "Гиперсамокат",
+    "specs": "2x1400W (2800W) • 52V 20.8Ah • до 75 км/ч • полный привод",
+    "price_new": "от 112 000 ₽",
+    "price_used": "от 82 000 ₽",
+    "keywords": ["kugoo", "куго", "lx 10", "lx10", "лх 10"]
+  },
+  {
+    "name": "Kugoo Kirin LX 11 Plus",
+    "category": "Гиперсамокат",
+    "specs": "2x1500W (3000W) • 60V 31.2Ah • до 85 км/ч • 11\" колеса",
+    "price_new": "от 139 000 ₽",
+    "price_used": "от 102 000 ₽",
+    "keywords": ["kugoo", "куго", "lx 11", "lx11", "лх 11"]
+  },
+  {
+    "name": "Kugoo Jilong GX",
+    "category": "Гиперсамокат",
+    "specs": "2x1200W (2400W) • 60V 25Ah • до 80 км/ч • мотовилка",
+    "price_new": "от 115 000 ₽",
+    "price_used": "от 80 000 ₽",
+    "keywords": ["kugoo", "куго", "gx", "jilong gx", "джилонг гх"]
+  }
+]

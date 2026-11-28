@@ -25,17 +25,10 @@
         .tag { background: var(--card); border: 1px solid var(--border); color: var(--muted); padding: 6px 13px; border-radius: 20px; font-size: 0.82rem; text-decoration: none; }
         .tag:hover { border-color: var(--accent); color: #fff; }
         .dossier { background: linear-gradient(145deg, #171724, #12121a); border: 1px solid var(--accent); border-radius: 14px; padding: 20px; margin-bottom: 22px; }
-        .dossier-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 15px; flex-wrap: wrap; }
-        .dossier-left { display: flex; align-items: center; gap: 16px; }
-        .vehicle-thumb {
-            width: 72px; height: 72px; min-width: 72px; background: #ffffff; border-radius: 12px;
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
-            padding: 8px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4); color: #0f172a;
-        }
-        .vehicle-thumb span { font-size: 0.62rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; margin-top: 3px; color: #475569; }
+        .dossier-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
         .dossier-cat { font-size: 0.8rem; color: var(--accent); text-transform: uppercase; font-weight: 600; }
-        .dossier-name { font-size: 1.45rem; font-weight: 700; color: #fff; margin-top: 2px; }
-        .dossier-specs { font-size: 0.9rem; color: var(--muted); margin-top: 5px; }
+        .dossier-name { font-size: 1.45rem; font-weight: 700; color: #fff; margin-top: 4px; }
+        .dossier-specs { font-size: 0.9rem; color: var(--muted); margin-top: 6px; }
         .trend-badge { padding: 5px 12px; border-radius: 8px; font-weight: 700; font-size: 0.85rem; }
         .trend-down { background: rgba(16, 185, 129, 0.15); color: var(--green); border: 1px solid rgba(16, 185, 129, 0.35); }
         .trend-up { background: rgba(239, 68, 68, 0.15); color: var(--red); border: 1px solid rgba(239, 68, 68, 0.35); }
@@ -92,24 +85,42 @@
         {% if matched_models %}
             {% for model in matched_models %}
                 {% set idx = loop.index0 %}
-                {% set cat_low = model.category.lower() %}
                 <div class="dossier">
                     <div class="dossier-header">
-                        <div class="dossier-left">
-                            <div class="vehicle-thumb">
-                                {% if 'байк' in cat_low or 'эндуро' in cat_low or 'кросс' in cat_low %}
-                                    <svg width="42" height="34" viewBox="0 0 64 48" fill="none" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
-                                        <circle cx="14" cy="34" r="9"/><circle cx="50" cy="34" r="9"/>
-                                        <path d="M14 34 L26 20 L38 20 L50 34 M26 20 L21 11 L15 11 M38 20 L43 9 L49 9 M23 26 L36 26"/>
-                                    </svg>
-                                    <span>E-BIKE</span>
-                                {% elif 'скутер' in cat_low or 'чоппер' in cat_low or 'трицикл' in cat_low or 'мотоцикл' in cat_low or 'велосипед' in cat_low %}
-                                    <svg width="42" height="34" viewBox="0 0 64 48" fill="none" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
-                                        <circle cx="15" cy="35" r="8"/><circle cx="49" cy="35" r="8"/>
-                                        <path d="M15 35 L23 21 L39 21 L44 10 L50 10 M21 21 L14 21 M39 21 L49 35"/>
-                                    </svg>
-                                    <span>MOTO / SCOOT</span>
-                                {% else %}
-                                    <svg width="42" height="34" viewBox="0 0 64 48" fill="none" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
-                                        <circle cx="14" cy="36" r="7"/><circle cx="50" cy="36" r="7"/>
-                                        <path d="M21 36 L43 36 L37 10 L31 10"/>
+                        <div>
+                            <div class="dossier-cat">📊 Биржевая сводка • {{ model.category }}</div>
+                            <div class="dossier-name">{{ model.name }}</div>
+                            <div class="dossier-specs">{{ model.specs }}</div>
+                        </div>
+                        {% if model.diff_pct <= 0 %}
+                            <div class="trend-badge trend-down">📉 {{ model.diff_pct }}% за 7д</div>
+                        {% else %}
+                            <div class="trend-badge trend-up">📈 +{{ model.diff_pct }}% за 7д</div>
+                        {% endif %}
+                    </div>
+                    <div class="prices-row">
+                        <div class="price-box">
+                            <div class="price-label">Рынок (Новый)</div>
+                            <div class="price-val">{{ model.price_new }}</div>
+                        </div>
+                        <div class="price-box">
+                            <div class="price-label">Вторичка (Б/У)</div>
+                            <div class="price-val" style="color: #e5e7eb;">{{ model.price_used }}</div>
+                        </div>
+                    </div>
+                    <div class="chart-wrap">
+                        <canvas class="model-chart" data-history='{{ model.history | tojson }}' data-down="{{ 'true' if model.diff_pct <= 0 else 'false' }}"></canvas>
+                    </div>
+                    <button type="button" class="calc-toggle" onclick="toggleCalc({{ idx }})">🎯 Калькулятор накоплений на цель</button>
+                    <div class="calc-panel" id="calc_{{ idx }}">
+                        <div class="calc-inputs">
+                            <input type="number" id="saved_{{ idx }}" placeholder="Уже есть (₽), напр. 60000" oninput="calcGoal({{ idx }}, {{ model.num_new }}, {{ model.num_used }})">
+                            <input type="number" id="monthly_{{ idx }}" placeholder="Откладываю в мес (₽), напр. 25000" oninput="calcGoal({{ idx }}, {{ model.num_new }}, {{ model.num_used }})">
+                        </div>
+                        <div class="progress-bg"><div class="progress-fill" id="bar_{{ idx }}"></div></div>
+                        <div class="calc-result" id="res_{{ idx }}">Введи сумму, которая уже есть, и сколько сможешь откладывать в месяц.</div>
+                    </div>
+                </div>
+            {% endfor %}
+        {% endif %}
+        {% if query %}

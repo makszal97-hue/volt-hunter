@@ -342,6 +342,14 @@ def index():
     models = load_models()
     query = request.args.get("q", "").strip()
     markets = build_market_links(query) if query else []
+    matched = find_matched_models(query, models) if query else []
+    return render_template_string(HTML_PAGE, query=query, markets=markets, matched_models=matched, total_models=len(models))
+
+if __name__ == "__main__":
+    threading.Thread(target=daily_price_updater, daemon=True).start()
+    threading.Thread(target=tg_command_listener, daemon=True).start()
+    port = int(os.environ.get("PORT", 3000))
+    app.run(host="0.0.0.0", port=port)
 
 
 

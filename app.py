@@ -1,4 +1,4 @@
-import os
+Ыimport os
 import re
 import json
 import time
@@ -36,7 +36,7 @@ def send_tg_alert(text: str):
     if not TG_TOKEN or not TG_CHAT_ID:
         return
     try:
-            url = f"https://telegram.org{TG_TOKEN}/sendMessage"
+            url = "https://api.telegram." + "org/bot" + TG_TOKEN + "/sendMessage"
             data = urllib.parse.urlencode({
             "chat_id": TG_CHAT_ID,
             "text": text,
@@ -153,7 +153,7 @@ def tg_command_listener():
     offset = 0
     while True:
         try:
-            https://telegram.org{TG_TOKEN}/getUpdates?offset={offset}&timeout=20
+            url = "https://api.telegram." + "org/bot" + TG_TOKEN + f"/getUpdates?offset={offset}&timeout=20"
             res = json.loads(urllib.request.urlopen(url, timeout=25).read().decode("utf-8"))
             for upd in res.get("result", []):
                 offset = upd["update_id"] + 1

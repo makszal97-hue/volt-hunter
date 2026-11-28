@@ -211,19 +211,137 @@ def build_market_links(query: str):
 
 @app.route("/main.js")
 def serve_js():
-    return send_from_directory(".", "main.js")
+    return send_from_directory(".", "main.js") 
+HTML_PAGE = """<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VOLT HUNTER // Мониторинг цен на электромото</title>
+    <style>
+        :root { --bg: #0b0b0f; --card: #14141d; --border: #252536; --accent: #8b5cf6; --text: #f3f4f6; --muted: #9ca3af; --green: #10b981; --red: #ef4444; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+        .container { width: 100%; max-width: 880px; margin-top: 25px; }
+        header { text-align: center; margin-bottom: 26px; }
+        h1 { font-size: 2.3rem; background: linear-gradient(90deg, #fff, var(--accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        p.sub { color: var(--muted); margin-top: 8px; font-size: 0.95rem; }
+        .db-badge { display: inline-block; margin-top: 10px; background: rgba(139, 92, 246, 0.12); border: 1px solid rgba(139, 92, 246, 0.35); color: #c4b5fd; padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; }
+        .search-box { display: flex; gap: 10px; margin-bottom: 18px; }
+        input { padding: 12px 16px; border-radius: 10px; border: 1px solid var(--border); background: #0d0d14; color: #fff; font-size: 0.95rem; outline: none; }
+        .search-box input { flex: 1; font-size: 1rem; background: var(--card); }
+        button.main-btn { padding: 14px 26px; border-radius: 10px; border: none; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
+        .tags-group { margin-bottom: 26px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+        .tags { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+        .brand-tag { background: rgba(139, 92, 246, 0.14); border: 1px solid rgba(139, 92, 246, 0.4); color: #e9d5ff; padding: 7px 15px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; text-decoration: none; }
+        .tag { background: var(--card); border: 1px solid var(--border); color: var(--muted); padding: 6px 13px; border-radius: 20px; font-size: 0.82rem; text-decoration: none; }
+        .dossier { background: linear-gradient(145deg, #171724, #12121a); border: 1px solid var(--accent); border-radius: 14px; padding: 20px; margin-bottom: 22px; }
+        .dossier-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+        .dossier-cat { font-size: 0.8rem; color: var(--accent); text-transform: uppercase; font-weight: 600; }
+        .dossier-name { font-size: 1.45rem; font-weight: 700; color: #fff; margin-top: 4px; }
+        .dossier-specs { font-size: 0.9rem; color: var(--muted); margin-top: 6px; }
+        .trend-badge { padding: 5px 12px; border-radius: 8px; font-weight: 700; font-size: 0.85rem; }
+        .trend-down { background: rgba(16, 185, 129, 0.15); color: var(--green); border: 1px solid rgba(16, 185, 129, 0.35); }
+        .trend-up { background: rgba(239, 68, 68, 0.15); color: var(--red); border: 1px solid rgba(239, 68, 68, 0.35); }
+        .prices-row { display: flex; gap: 15px; margin-top: 15px; }
+        .price-box { flex: 1; background: #0b0b10; border: 1px solid var(--border); padding: 12px 16px; border-radius: 10px; }
+        .price-label { font-size: 0.8rem; color: var(--muted); }
+        .price-val { font-size: 1.15rem; font-weight: 700; color: var(--green); margin-top: 2px; }
+        .chart-wrap { background: #0b0b10; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-top: 15px; height: 150px; }
+        .calc-toggle { margin-top: 14px; background: rgba(139, 92, 246, 0.12); border: 1px solid rgba(139, 92, 246, 0.4); color: #ddd6fe; padding: 8px 14px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+        .calc-panel { display: none; margin-top: 12px; background: #0b0b10; border: 1px solid var(--border); border-radius: 10px; padding: 15px; }
+        .calc-inputs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+        .calc-inputs input { flex: 1; min-width: 150px; }
+        .progress-bg { width: 100%; height: 10px; background: #1f1f2e; border-radius: 6px; overflow: hidden; margin: 8px 0; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--green)); width: 0%; transition: 0.3s; }
+        .calc-result { font-size: 0.9rem; color: #e5e7eb; line-height: 1.5; }
+        .section-title { font-size: 1.15rem; margin: 28px 0 14px; color: #fff; }
+        .markets { display: flex; flex-direction: column; gap: 12px; }
+        .market-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; gap: 15px; text-decoration: none; }
+        .market-name { color: #fff; font-size: 1.05rem; font-weight: 600; }
+        .market-desc { color: var(--muted); font-size: 0.86rem; margin-top: 3px; }
+        .market-btn { background: var(--accent); color: #fff; padding: 8px 16px; border-radius: 8px; font-weight: 600; font-size: 0.85rem; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>⚡ VOLT HUNTER</h1>
+            <p class="sub">Мониторинг и быстрый поиск актуальных цен на электробайки и гиперсамокаты</p>
+            <div class="db-badge">В базе {{ total_models }} моделей электробайков и самокатов</div>
+        </header>
+        <form class="search-box" method="GET" action="/">
+            <input type="text" name="q" placeholder="Введи бренд или модель (Dualtron, IKINGI, Белуга 004)..." value="{{ query }}" required>
+            <button type="submit" class="main-btn">Пробить цены</button>
+        </form>
+        <div class="tags-group">
+            <div class="tags">
+                <a href="/?q=Sur-Ron" class="brand-tag">⚡ Все Sur-Ron</a>
+                <a href="/?q=Talaria" class="brand-tag">⚡ Все Talaria</a>
+                <a href="/?q=Dualtron" class="brand-tag">🛴 Все Dualtron</a>
+                <a href="/?q=IKINGI" class="brand-tag">🛵 Все IKINGI</a>
+                <a href="/?q=Kugoo" class="brand-tag">🛴 Все Kugoo</a>
+                <a href="/?q=White+Siberia" class="brand-tag">🔥 White Siberia</a>
+            </div>
+            <div class="tags">
+                <a href="/?q=Sur-Ron+Light+Bee+X" class="tag">Light Bee X</a>
+                <a href="/?q=Белуга+002" class="tag">Belluga 002</a>
+                <a href="/?q=Белуга+004" class="tag">Belluga 004</a>
+                <a href="/?q=Talaria+Sting+R+MX4" class="tag">Talaria MX4</a>
+                <a href="/?q=Wolong+G1+Pro" class="tag">Wolong G1 Pro</a>
+            </div>
+        </div>
+        {% for model in matched_models %}
+            {% set idx = loop.index0 %}
+            <div class="dossier">
+                <div class="dossier-header">
+                    <div>
+                        <div class="dossier-cat">📊 Биржевая сводка • {{ model.category }}</div>
+                        <div class="dossier-name">{{ model.name }}</div>
+                        <div class="dossier-specs">{{ model.specs }}</div>
+                    </div>
+                    <div class="trend-badge {{ 'trend-down' if model.diff_pct <= 0 else 'trend-up' }}">
+                        {{ '📉 ' ~ model.diff_pct ~ '% за 7д' if model.diff_pct <= 0 else '📈 +' ~ model.diff_pct ~ '% за 7д' }}
+                    </div>
+                </div>
+                <div class="prices-row">
+                    <div class="price-box"><div class="price-label">Рынок (Новый)</div><div class="price-val">{{ model.price_new }}</div></div>
+                    <div class="price-box"><div class="price-label">Вторичка (Б/У)</div><div class="price-val" style="color:#e5e7eb;">{{ model.price_used }}</div></div>
+                </div>
+                <div class="chart-wrap"><canvas class="model-chart" data-history='{{ model.history | tojson }}' data-down="{{ 'true' if model.diff_pct <= 0 else 'false' }}"></canvas></div>
+                <button type="button" class="calc-toggle" onclick="toggleCalc({{ idx }})">🎯 Калькулятор накоплений на цель</button>
+                <div class="calc-panel" id="calc_{{ idx }}">
+                    <div class="calc-inputs">
+                        <input type="number" id="saved_{{ idx }}" placeholder="Уже есть (₽)" oninput="calcGoal({{ idx }}, {{ model.num_new }}, {{ model.num_used }})">
+                        <input type="number" id="monthly_{{ idx }}" placeholder="В месяц (₽)" oninput="calcGoal({{ idx }}, {{ model.num_new }}, {{ model.num_used }})">
+                    </div>
+                    <div class="progress-bg"><div class="progress-fill" id="bar_{{ idx }}"></div></div>
+                    <div class="calc-result" id="res_{{ idx }}">Введи сумму, которая уже есть, и сколько сможешь откладывать в месяц.</div>
+                </div>
+            </div>
+        {% endfor %}
+        {% if query %}
+            <div class="section-title">🎯 Где купить и сравнить цены на «{{ query }}»:</div>
+            <div class="markets">
+                {% for m in markets %}
+                    <a href="{{ m.url }}" target="_blank" class="market-card">
+                        <div><div class="market-name">{{ m.market }}</div><div class="market-desc">{{ m.desc }}</div></div>
+                        <div class="market-btn">Смотреть цены ↗</div>
+                    </a>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+    <script src="/main.js"></script>
+</body>
+</html>"""
 
 @app.route("/", methods=["GET"])
 def index():
+    from flask import render_template_string
     models = load_models()
     query = request.args.get("q", "").strip()
     markets = build_market_links(query) if query else []
-    matched = find_matched_models(query, models) if query else []
-    return render_template("index.html", query=query, markets=markets, matched_models=matched, total_models=len(models))
 
-if __name__ == "__main__":
-    threading.Thread(target=daily_price_updater, daemon=True).start()
-    threading.Thread(target=tg_command_listener, daemon=True).start()
-    port = int(os.environ.get("PORT", 5000))
-    app.run(host="0.0.0.0", port=port)
+
 

@@ -252,8 +252,11 @@ def find_matched_models(query: str, models: list, brand_mode: bool = False):
             item["num_new"] = parse_num(item["price_new"])
             item["num_used"] = parse_num(item["price_used"])
             item["photo_url"] = "https://yandex." + "ru/images/search?text=" + urllib.parse.quote(item["name"] + " электросамокат электробайк")
-            if len(hist) >= 2 and hist[0] > 0:
-                item["diff_pct"] = round(((hist[-1] - hist[0]) / hist[0]) * 100, 1)
+        if len(hist) >= 2:
+            first_h = hist[0].get("price", 0) if isinstance(hist[0], dict) else hist[0]
+            last_h = hist[-1].get("price", 0) if isinstance(hist[-1], dict) else hist[-1]
+            item["diff_pct"] = round(((last_h - first_h) / first_h) * 100, 1) if first_h > 0 else 0.0
+
             else:
                 item["diff_pct"] = 0.0
             res.append(item)

@@ -387,8 +387,17 @@ HTML_PAGE = """<!DOCTYPE html>
                     </div>
                     <div class="chart-wrap"><canvas class="model-chart" data-history='{{ model.history | tojson }}' data-down="{{ 'true' if model.diff_pct <= 0 else 'false' }}"></canvas></div>
                     <div class="actions-row">
-                        <button type="button" class="calc-toggle" onclick="toggleCalc({{ idx }})">🎯 Калькулятор накоплений на цель</button>
+                        <button type="button" class="calc-toggle" onclick="toggleTune({{ idx }})">🛠 Конструктор тюнинга</button>
+                        <button type="button" class="calc-toggle" onclick="toggleCalc({{ idx }})">🎯 Калькулятор накоплений</button>
                         <a href="{{ model.photo_url }}" target="_blank" class="photo-btn">📸 Фото / Обзоры ↗</a>
+                    </div>
+                    <div class="calc-panel tune-panel" id="tune_{{ idx }}" data-idx="{{ idx }}" data-name="{{ model.name }}" data-cat="{{ model.category }}" data-specs="{{ model.specs }}" data-base-new="{{ model.num_new }}" data-base-used="{{ model.num_used }}">
+                        <div class="tune-header-bar">
+                            <span>⚙️ Подбор апгрейдов под характеристики модели:</span>
+                            <button type="button" class="reset-btn" onclick="resetTune({{ idx }})">Сбросить</button>
+                        </div>
+                        <div class="tune-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;"></div>
+                        <div class="calc-result" id="tune_sum_{{ idx }}">Отметь нужные доработки — пересчитаю итоговый бюджет, прирост скорости и дам ссылки на запчасти.</div>
                     </div>
                     <div class="calc-panel" id="calc_{{ idx }}">
                         <div class="calc-inputs">
@@ -398,7 +407,8 @@ HTML_PAGE = """<!DOCTYPE html>
                         <div class="progress-bg"><div class="progress-fill" id="bar_{{ idx }}"></div></div>
                         <div class="calc-result" id="res_{{ idx }}">Введи сумму, которая уже есть, и сколько сможешь откладывать в месяц.</div>
                     </div>
-                </div>
+                </div>                                        
+    
             {% endfor %}
         {% endif %}
         {% if query %}

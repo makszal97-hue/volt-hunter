@@ -1,100 +1,172 @@
-function initCharts() {
-    document.querySelectorAll('.chart-wrap').forEach(wrap => {
-        const canvas = wrap.querySelector('.model-chart');
-        if (!canvas) return;
-        
-        let hist = [];
-        try {
-            hist = JSON.parse(canvas.dataset.history);
-        } catch (e) {
-            return;
-        }
-        if (!hist || hist.length < 2) return;
+document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll(".model-chart").forEach(canvas => {
+        const hist = JSON.parse(canvas.dataset.history || "[]").map(x => typeof x === "object" ? x.price : x);
+        const isDown = canvas.dataset.down === "true";
+        if (hist.length < 2) return;
+        const ctx = canvas.getContext("2d");
+        const w = canvas.width = canvas.parentElement.clientWidth - 24;
+        const h = canvas.height = 126;
+        const min = Math.min(...hist) * 0.992;
+        const max = Math.max(...hist) * 1.008;
+        const color = isDown ? "#10b981" : "#ef4444";
 
-        const isDown = canvas.dataset.down === 'true';
-        const color = isDown ? '#10b981' : '#ef4444';
-        const fillColor = isDown ? 'rgba(16, 185, 129, 0.18)' : 'rgba(239, 68, 68, 0.18)';
-
-        const prices = hist.map(h => h.price);
-        const minP = Math.min(...prices);
-        const maxP = Math.max(...prices);
-        const range = (maxP - minP) || 1000;
-
-        const w = 780, h = 120, padX = 25, padY = 20;
-        const points = hist.map((item, idx) => {
-            const x = padX + (idx / (hist.length - 1)) * (w - padX * 2);
-            const y = h - padY - ((item.price - minP) / range) * (h - padY * 2);
-            return { x, y, date: item.date, price: item.price };
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        hist.forEach((val, i) => {
+            const x = (i / (hist.length - 1)) * w;
+            const y = h - ((val - min) / (max - min || 1)) * (h - 20) - 10;
+            i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
         });
+        ctx.stroke();
 
-        const linePts = points.map(p => `${p.x},${p.y}`).join(' ');
-        const areaPts = `${points[0].x},${h - 5} ` + linePts + ` ${points[points.length - 1].x},${h - 5}`;
-
-        let dotsHtml = '';
-        points.forEach(p => {
-            dotsHtml += `<circle cx="${p.x}" cy="${p.y}" r="4" fill="${color}" />`;
-            dotsHtml += `<text x="${p.x}" y="${h - 2}" fill="#9ca3af" font-size="11" text-anchor="middle">${p.date}</text>`;
-            dotsHtml += `<text x="${p.x}" y="${p.y - 8}" fill="#e5e7eb" font-size="10" text-anchor="middle">${Math.round(p.price / 1000)}к</text>`;
+        hist.forEach((val, i) => {
+            const x = (i / (hist.length - 1)) * w;
+            const y = h - ((val - min) / (max - min || 1)) * (h - 20) - 10;
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(x, y, 3.5, 0, Math.PI * 2);
+            ctx.fill();
         });
-
-        wrap.innerHTML = `
-            <svg viewBox="0 0 ${w} ${h}" style="width: 100%; height: 100%; overflow: visible;">
-                <polygon points="${areaPts}" fill="${fillColor}" />
-                <polyline fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${linePts}" />
-                ${dotsHtml}
-            </svg>
-        `;
     });
-}
+
+    document.querySelectorAll(".tune-panel").forEach(panel => {
+        const idx = panel.dataset.idx;
+        const name = (panel.dataset.name || "").toLowerCase();
+        const cat = (panel.dataset.cat || "").toLowerCase();
+        const specs = (panel.dataset.specs || "").toLowerCase();
+
+        const isMoto = cat.includes("байк") || cat.includes("мото") || name.includes("sur-ron") || name.includes("talaria") || name.includes("белуга") || name.includes("belluga") || name.includes("e-ride");
+        const isHyper = !isMoto && (cat.includes("гипер") || cat.includes("мощн") || cat.includes("внедорож") || specs.includes("60v") || specs.includes("52v") || name.includes("dualtron") || name.includes("g4") || name.includes("gx") || name.includes("wolong") || name.includes("ikingi"));
+
+        let parts = [];
+        if (isMoto) {
+            parts = [
+                { title: "Контроллер Torp TC500 / Nucular P24F", price: 65000, speed: 18, range: 10, tag: "+40% тяги и подрыв с низов", q: "контроллер sur ron talaria nucular torp" },
+                { title: "Кастомная батарея 72V 45Ah (Samsung 50S)", price: 115000, speed: 22, range: 45, tag: "+45% к запасу хода и максималке", q: "батарея 72v sur ron talaria" },
+                { title: "Колёса мотарды / слики 19/17", price: 28000, speed: 5, range: 5, tag: "Держак на асфальте и треке", q: "мотарды слики 19 17 питбайк sur ron" },
+                { title: "Усиленная вилка KKE / Fastace + аморт", price: 45000, speed: 0, range: 0, tag: "Прыжки и жёсткий оффроуд без пробоев", q: "вилка fastace kke sur ron talaria" },
+                { title: "4-поршневая гидравлика + роторы 220мм", price: 18500, speed: 0, range: 0, tag: "Мгновенное торможение со 100 км/ч", q: "тормоза 4 поршня sur ron 220мм" }
+            ];
+        } else if (isHyper) {
+            const volt = specs.includes("60v") ? "60V" : (specs.includes("52v") ? "52V" : "48V/60V");
+            parts = [
+                { title: `Кастомная АКБ ${volt} 35Ah+ (ячейки 21700)`, price: 48000, speed: 8, range: 40, tag: "+40% пробега без просадок под нагрузкой", q: `купить батарею ${volt} для электросамоката` },
+                { title: "Пара синусных контроллеров 50A+ (полный привод)", price: 16500, speed: 12, range: 5, tag: "Мягкий старт и резкий разгон", q: `контроллер ${volt} 50а электросамокат` },
+                { title: "Слики / шоссейная резина (PMT / CST)", price: 11500, speed: 4, range: 5, tag: "Тишина и мёртвый зацеп в поворотах", q: "покрышки слики 11 дюймов электросамокат" },
+                { title: "Гидравлика Nutt / Zoom + роторы 160мм", price: 9500, speed: 0, range: 0, tag: "Чёткий контроль тормозов", q: "гидравлические тормоза nutt электросамокат" },
+                { title: "Рулевой демпфер (защита от воблинга)", price: 7500, speed: 0, range: 0, tag: "Стабильность руля на 70+ км/ч", q: "демпфер руля электросамокат" }
+            ];
+        } else {
+            parts = [
+                { title: "Пересборка / доп. АКБ увеличенной ёмкости", price: 18000, speed: 5, range: 50, tag: "+50% к дистанции на одном заряде", q: "дополнительная батарея электросамокат 36v 48v" },
+                { title: "Полная гидроизоляция + протяжка всех узлов", price: 4500, speed: 0, range: 0, tag: "Защита от луж, дождя и люфтов", q: "гидроизоляция электросамоката" },
+                { title: "Усиленные покрышки + антипрокол", price: 5000, speed: 0, range: 0, tag: "Мягкий ход без проколов", q: "покрышки 10 дюймов электросамокат" }
+            ];
+        }
+
+        const listEl = panel.querySelector(".tune-list");
+        listEl.innerHTML = parts.map(p => `
+            <label class="tune-item">
+                <input type="checkbox" data-price="${p.price}" data-speed="${p.speed}" data-range="${p.range}" data-q="${p.q}" data-title="${p.title}" onchange="recalcTune(${idx})">
+                <div class="tune-info">
+                    <div>
+                        <div class="tune-title">${p.title}</div>
+                        <div class="tune-boost">${p.tag}</div>
+                    </div>
+                    <div class="tune-price">+${p.price.toLocaleString("ru-RU")} ₽</div>
+                </div>
+            </label>
+        `).join("");
+    });
+});
 
 function toggleCalc(idx) {
-    const el = document.getElementById('calc_' + idx);
-    el.style.display = el.style.display === 'block' ? 'none' : 'block';
+    const el = document.getElementById("calc_" + idx);
+    el.style.display = el.style.display === "block" ? "none" : "block";
+}
+
+function toggleTune(idx) {
+    const el = document.getElementById("tune_" + idx);
+    el.style.display = el.style.display === "block" ? "none" : "block";
+}
+
+function resetTune(idx) {
+    const panel = document.getElementById("tune_" + idx);
+    panel.querySelectorAll("input[type='checkbox']").forEach(ch => ch.checked = false);
+    recalcTune(idx);
+}
+
+function recalcTune(idx) {
+    const panel = document.getElementById("tune_" + idx);
+    const baseNew = parseInt(panel.dataset.baseNew || "0", 10);
+    const baseUsed = parseInt(panel.dataset.baseUsed || "0", 10);
+    const checks = panel.querySelectorAll("input[type='checkbox']:checked");
+
+    let extra = 0;
+    let speedBoost = 0;
+    let rangeBoost = 0;
+    let linksHtml = [];
+
+    const avitoBase = "https://www.avito." + "ru/all?q=";
+    const ozonBase = "https://www.ozon." + "ru/search/?text=";
+
+    checks.forEach(ch => {
+        extra += parseInt(ch.dataset.price, 10);
+        speedBoost += parseInt(ch.dataset.speed || "0", 10);
+        rangeBoost += parseInt(ch.dataset.range || "0", 10);
+        const qEnc = encodeURIComponent(ch.dataset.q);
+        linksHtml.push(`
+            <div class="part-link-row">
+                <span class="part-link-name">🔧 ${ch.dataset.title}:</span>
+                <a href="${avitoBase}${qEnc}" target="_blank" class="part-link">Авито ↗</a>
+                <a href="${ozonBase}${qEnc}" target="_blank" class="part-link">Ozon ↗</a>
+            </div>
+        `);
+    });
+
+    const totalNew = baseNew + extra;
+    const totalUsed = baseUsed + extra;
+    panel.dataset.totalNew = totalNew;
+    panel.dataset.totalUsed = totalUsed;
+
+    const sumEl = document.getElementById("tune_sum_" + idx);
+    const boostLine = (speedBoost > 0 || rangeBoost > 0)
+        ? `<div style="color:#c4b5fd;margin-top:4px;">⚡ Расчётный прирост: <b>+${speedBoost} км/ч</b> к максималке • <b>+${rangeBoost}%</b> к запасу хода</div>`
+        : "";
+
+    sumEl.innerHTML = `
+        <div>Стоимость тюнинга: <b style="color:#c4b5fd;">+${extra.toLocaleString("ru-RU")} ₽</b></div>
+        <div>Итого проект (Новый + тюнинг): <b style="color:#10b981;">${totalNew.toLocaleString("ru-RU")} ₽</b></div>
+        <div>Итого проект (Б/У + тюнинг): <b>${totalUsed.toLocaleString("ru-RU")} ₽</b></div>
+        ${boostLine}
+        ${linksHtml.length ? `<div class="part-links-wrap">${linksHtml.join("")}</div>` : ""}
+    `;
+    calcGoal(idx, baseNew, baseUsed);
 }
 
 function calcGoal(idx, priceNew, priceUsed) {
-    const saved = parseFloat(document.getElementById('saved_' + idx).value) || 0;
-    const monthly = parseFloat(document.getElementById('monthly_' + idx).value) || 0;
-    const pct = Math.min(100, Math.round((saved / priceNew) * 100));
-    document.getElementById('bar_' + idx).style.width = pct + '%';
+    const tunePanel = document.getElementById("tune_" + idx);
+    const targetNew = tunePanel && tunePanel.dataset.totalNew ? parseInt(tunePanel.dataset.totalNew, 10) : priceNew;
+    const targetUsed = tunePanel && tunePanel.dataset.totalUsed ? parseInt(tunePanel.dataset.totalUsed, 10) : priceUsed;
 
-    let html = `Накоплено на новый: <b>${pct}%</b> (${saved.toLocaleString('ru-RU')} ₽ из ${priceNew.toLocaleString('ru-RU')} ₽).<br>`;
-    if (monthly > 0) {
-        const leftNew = Math.max(0, priceNew - saved);
-        const leftUsed = Math.max(0, priceUsed - saved);
-        const mNew = Math.ceil(leftNew / monthly);
-        const mUsed = Math.ceil(leftUsed / monthly);
-        html += leftNew === 0 ? '🔥 <b>Хватает на новый байк прямо сейчас!</b>' : `⏳ До нового: <b>${mNew} мес.</b> (осталось ${leftNew.toLocaleString('ru-RU')} ₽)<br>`;
-        html += leftUsed === 0 ? '✅ <b>На вторичку уже хватает!</b>' : `⚡ До Б/У: <b>${mUsed} мес.</b> (осталось ${leftUsed.toLocaleString('ru-RU')} ₽)`;
+    const saved = parseFloat(document.getElementById("saved_" + idx).value) || 0;
+    const monthly = parseFloat(document.getElementById("monthly_" + idx).value) || 0;
+    const pct = Math.min(100, Math.round((saved / (targetNew || 1)) * 100));
+    document.getElementById("bar_" + idx).style.width = pct + "%";
+
+    const res = document.getElementById("res_" + idx);
+    if (saved >= targetNew) {
+        res.innerHTML = `🔥 <b>Хватает на весь проект (${targetNew.toLocaleString("ru-RU")} ₽)!</b> Можно забирать хоть сегодня.`;
+        return;
     }
-    document.getElementById('res_' + idx).innerHTML = html;
+    if (monthly <= 0) {
+        res.innerHTML = `Накоплено <b>${pct}%</b> от цели (${targetNew.toLocaleString("ru-RU")} ₽). Введи, сколько сможешь откладывать в месяц.`;
+        return;
+    }
+    const mNew = Math.ceil((targetNew - saved) / monthly);
+    const mUsed = saved >= targetUsed ? 0 : Math.ceil((targetUsed - saved) / monthly);
+    res.innerHTML = `Накоплено <b>${pct}%</b> (цель: <b>${targetNew.toLocaleString("ru-RU")} ₽</b>).<br>` +
+        `• На новый + выбранный тюнинг: <b>${mNew} мес.</b><br>` +
+        `• На Б/У + выбранный тюнинг: <b>${mUsed === 0 ? "уже хватает!" : mUsed + " мес."}</b>`;
 }
-
-document.addEventListener('DOMContentLoaded', initCharts);
-function addThumbs() {
-    document.querySelectorAll('.dossier-header').forEach(header => {
-        if (header.querySelector('.vehicle-thumb')) return;
-        const catText = (header.querySelector('.dossier-cat')?.innerText || '').toLowerCase();
-        const textWrap = header.firstElementChild;
-
-        let svg = '', label = '';
-        if (catText.includes('байк') || catText.includes('эндуро') || catText.includes('кросс')) {
-            label = 'E-BIKE';
-            svg = `<svg width="42" height="32" viewBox="0 0 64 48" fill="none" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="34" r="9"/><circle cx="50" cy="34" r="9"/><path d="M14 34 L26 20 L38 20 L50 34 M26 20 L21 11 L15 11 M38 20 L43 9 L49 9 M23 26 L36 26"/></svg>`;
-        } else if (catText.includes('скутер') || catText.includes('чоппер') || catText.includes('трицикл') || catText.includes('мотоцикл') || catText.includes('велосипед')) {
-            label = 'MOTO';
-            svg = `<svg width="42" height="32" viewBox="0 0 64 48" fill="none" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="35" r="8"/><circle cx="49" cy="35" r="8"/><path d="M15 35 L23 21 L39 21 L44 10 L50 10 M21 21 L14 21 M39 21 L49 35"/></svg>`;
-        } else {
-            label = 'SCOOTER';
-            svg = `<svg width="42" height="32" viewBox="0 0 64 48" fill="none" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="36" r="7"/><circle cx="50" cy="36" r="7"/><path d="M21 36 L43 36 L37 10 L31 10"/></svg>`;
-        }
-
-        const row = document.createElement('div');
-        row.style.cssText = 'display: flex; align-items: center; gap: 15px;';
-        row.innerHTML = `<div class="vehicle-thumb" style="width:70px;height:70px;min-width:70px;background:#fff;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px;box-shadow:0 4px 15px rgba(0,0,0,0.4);">${svg}<span style="font-size:10px;font-weight:800;margin-top:3px;color:#475569;">${label}</span></div>`;
-        
-        header.insertBefore(row, textWrap);
-        row.appendChild(textWrap);
-    });
-}
-document.addEventListener('DOMContentLoaded', addThumbs);

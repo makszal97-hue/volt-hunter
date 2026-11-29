@@ -315,7 +315,7 @@ HTML_PAGE = """<!DOCTYPE html>
         .market-name { color: #fff; font-size: 1.05rem; font-weight: 600; }
         .market-desc { color: var(--muted); font-size: 0.86rem; margin-top: 3px; }
         .market-btn { background: var(--accent); color: #fff; padding: 8px 16px; border-radius: 8px; font-weight: 600; font-size: 0.85rem; }
-    </style>
+    
         .tune-item { display: flex; align-items: center; gap: 12px; background: #14141d; border: 1px solid var(--border); padding: 10px 14px; border-radius: 8px; cursor: pointer; }
         .tune-item:hover { border-color: var(--accent); }
         .tune-info { display: flex; justify-content: space-between; align-items: center; flex: 1; gap: 10px; flex-wrap: wrap; }
@@ -330,6 +330,7 @@ HTML_PAGE = """<!DOCTYPE html>
         .part-link-name { color: #d1d5db; }
         .part-link { color: #c4b5fd; background: rgba(139, 92, 246, 0.14); border: 1px solid rgba(139, 92, 246, 0.35); padding: 3px 9px; border-radius: 6px; text-decoration: none; font-weight: 600; }
         .part-link:hover { background: var(--accent); color: #fff; }
+    </style>
     
 </head>
 <body>

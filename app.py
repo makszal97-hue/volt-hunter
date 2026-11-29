@@ -126,12 +126,17 @@ def run_price_check(manual=False):
             updated_count += 1
             arrow = "📉" if new_val < old_new else "📈"
             print(f"Обновлено: {m['name']} -> {m['price_new']}", flush=True)
+            diff_rub = new_val - old_new
+            diff_pct = round((diff_rub / old_new) * 100, 1) if old_new > 0 else 0
+            sign = "+" if diff_rub > 0 else ""
             send_tg_alert(
                 f"{arrow} <b>Изменение цены: {m['name']}</b>\n"
                 f"Была (новый): <s>{format_price(old_new)}</s>\n"
                 f"Стала (новый): <b>{m['price_new']}</b>\n"
+                f"Разница: <b>{sign}{diff_rub:,} ₽ ({sign}{diff_pct}%)</b>\n".replace(",", " ") +
                 f"Вторичка (Б/У): {m['price_used']}"
             )
+    
         time.sleep(1.2)
     if updated_count > 0:
         save_models(models)

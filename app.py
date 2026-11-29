@@ -316,6 +316,21 @@ HTML_PAGE = """<!DOCTYPE html>
         .market-desc { color: var(--muted); font-size: 0.86rem; margin-top: 3px; }
         .market-btn { background: var(--accent); color: #fff; padding: 8px 16px; border-radius: 8px; font-weight: 600; font-size: 0.85rem; }
     </style>
+        .tune-item { display: flex; align-items: center; gap: 12px; background: #14141d; border: 1px solid var(--border); padding: 10px 14px; border-radius: 8px; cursor: pointer; }
+        .tune-item:hover { border-color: var(--accent); }
+        .tune-info { display: flex; justify-content: space-between; align-items: center; flex: 1; gap: 10px; flex-wrap: wrap; }
+        .tune-title { font-size: 0.9rem; color: #fff; font-weight: 600; }
+        .tune-boost { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+        .tune-price { font-size: 0.9rem; font-weight: 700; color: var(--green); }
+        .tune-header-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 0.85rem; color: #c4b5fd; }
+        .reset-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 4px 10px; border-radius: 6px; font-size: 0.78rem; cursor: pointer; }
+        .reset-btn:hover { border-color: var(--red); color: #fff; }
+        .part-links-wrap { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+        .part-link-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.82rem; }
+        .part-link-name { color: #d1d5db; }
+        .part-link { color: #c4b5fd; background: rgba(139, 92, 246, 0.14); border: 1px solid rgba(139, 92, 246, 0.35); padding: 3px 9px; border-radius: 6px; text-decoration: none; font-weight: 600; }
+        .part-link:hover { background: var(--accent); color: #fff; }
+    
 </head>
 <body>
     <div class="container">

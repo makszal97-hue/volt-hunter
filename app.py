@@ -242,24 +242,15 @@ def find_matched_models(query: str, models: list, brand_mode: bool = False):
     for m in models:
         name_l = m["name"].lower()
         kws = [k.lower() for k in m.get("keywords", [])]
-        if brand_mode:
-            matched = name_l.startswith(q) or (q == "белуга" and "belluga" in name_l) or (q in kws and len(q) >= 4)
-        else: 
-            matched = (q in name_l) or any(q in k or k in q for k in kws if len(k) >= 3)
-        if matched:
-            item = dict(m)
-            hist = item.get("history", [])
-            item["num_new"] = parse_num(item["price_new"])
-            item["num_used"] = parse_num(item["price_used"])
-            item["photo_url"] = "https://yandex." + "ru/images/search?text=" + urllib.parse.quote(item["name"] + " электросамокат электробайк")
-            item["diff_pct"] = 0.0
-        if len(hist) >= 2:
-            first_h = hist[0].get("price", 0) if isinstance(hist[0], dict) else hist[0]
-            last_h = hist[-1].get("price", 0) if isinstance(hist[-1], dict) else hist[-1]
-            item["diff_pct"] = round(((last_h - first_h) / first_h) * 100, 1) if first_h > 0 else 0.0
-
-            res.append(item)
+        matched = (name_l.startswith(q) or (q == "белуга" and "belluga" in name_l) or (q in kws and len(q) >= 4)) if brand_mode else ((q in name_l) or any(q in k or k in q for k in kws if len(k) >= 3))
+        if not matched:
+            continue
+        hist = m.get("history", [])
+        first_h = (hist[0].get("price", 0) if isinstance(hist[0], dict) else hist[0]) if len(hist) >= 2 else 0
+        last_h = (hist[-1].get("price", 0) if isinstance(hist[-1], dict) else hist[-1]) if len(hist) >= 2 else 0
+        res.append({**m, "num_new": parse_num(m["price_new"]), "num_used": parse_num(m["price_used"]), "photo_url": "https://yandex." + "ru/images/search?text=" + urllib.parse.quote(m["name"] + " электросамокат электробайк"), "diff_pct": round(((last_h - first_h) / first_h) * 100, 1) if first_h > 0 else 0.0})
     return res
+
 
 @app.route("/main.js")
 def serve_js():

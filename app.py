@@ -239,7 +239,8 @@ def find_matched_models(query: str, models: list, brand_mode: bool = False):
         kws = [k.lower() for k in m.get("keywords", [])]
         if brand_mode:
             matched = name_l.startswith(q) or (q == "белуга" and "belluga" in name_l) or (q in kws and len(q) >= 4)
-        else:matched = (q in name_l) or any(q in k or k in q for k in kws if len(k) >= 3)
+        else: 
+            matched = (q in name_l) or any(q in k or k in q for k in kws if len(k) >= 3)
         if matched:
             item = dict(m)
             hist = item.get("history", [])

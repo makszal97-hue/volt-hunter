@@ -251,7 +251,7 @@ def find_matched_models(query: str, models: list, brand_mode: bool = False):
             hist = item.get("history", [])
             item["num_new"] = parse_num(item["price_new"])
             item["num_used"] = parse_num(item["price_used"])
-            item["photo_url"] = "https://yandex." + "ru/images/search?text=" + urllib.parse.quote(item["name"] + " электросамокат электробайк")
+        item["photo_url"] = "https://yandex." + "ru/images/search?text=" + urllib.parse.quote(item["name"] + " электросамокат электробайк")
         if len(hist) >= 2:
             first_h = hist[0].get("price", 0) if isinstance(hist[0], dict) else hist[0]
             last_h = hist[-1].get("price", 0) if isinstance(hist[-1], dict) else hist[-1]

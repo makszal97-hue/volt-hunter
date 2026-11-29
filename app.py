@@ -1,3 +1,4 @@
+
 import os
 import re
 import json
@@ -7,30 +8,36 @@ import random
 import threading
 import urllib.parse
 import urllib.request
-from datetime import datetime, timedelta
-from urllib.parse import quote
-from flask import Flask, request, render_template, send_from_directory
-from ddgs import DDGS
+from datetime import datetime
+from flask import Flask, request, send_from_directory, render_template_string
 
-app = Flask(__name__, template_folder=".")
+try:
+    from ddgs import DDGS
+except ImportError:
+    try:
+        from duckduckgo_search import DDGS
+    except ImportError:
+        DDGS = None
 
-# Впиши токен и свой ID здесь для теста на ПК (для GitHub лучше оставить пустыми и задать в Bothost)
-TG_TOKEN = os.getenv("BOT_TOKEN") or os.getenv("TG_NOTIFY_TOKEN", "")
-TG_CHAT_ID = os.getenv("TG_CHAT_ID", "5732147169")
+app = Flask(__name__)
 
-DATA_DIR = os.getenv("DATA_DIR", ".")
+DATA_DIR = os.environ.get("DATA_DIR", ".")
 os.makedirs(DATA_DIR, exist_ok=True)
 DB_FILE = os.path.join(DATA_DIR, "models.json")
 
-if os.path.exists("models.json"):
+if not os.path.exists(DB_FILE) and os.path.exists("models.json"):
     shutil.copy("models.json", DB_FILE)
+elif os.path.exists(DB_FILE) and os.path.exists("models.json"):
+    with open(DB_FILE, "r", encoding="utf-8") as f_db, open("models.json", "r", encoding="utf-8") as f_src:
+        db_list, src_list = json.load(f_db), json.load(f_src)
+    existing = {m["name"] for m in db_list}
+    added = [m for m in src_list if m["name"] not in existing]
+    if added:
+        with open(DB_FILE, "w", encoding="utf-8") as f_db:
+            json.dump(db_list + added, f_db, ensure_ascii=False, indent=2)
 
-def extract_int_price(price_str: str) -> int:
-    digits = re.sub(r"\D", "", str(price_str))
-    return int(digits) if digits else 0
-
-def format_price(value: int) -> str:
-    return f"от {value:,} ₽".replace(",", " ")
+TG_TOKEN = os.environ.get("TG_NOTIFY_TOKEN") or os.environ.get("BOT_TOKEN", "")
+TG_CHAT_ID = os.environ.get("TG_CHAT_ID", "")
 
 def send_tg_alert(text: str):
     if not TG_TOKEN or not TG_CHAT_ID:
@@ -42,110 +49,120 @@ def send_tg_alert(text: str):
     except Exception as e:
         print(f"Ошибка отправки в ТГ: {e}", flush=True)
 
-def ensure_history(models: list) -> list:
+def parse_num(price_str: str) -> int:
+    digits = "".join(ch for ch in str(price_str) if ch.isdigit())
+    return int(digits) if digits else 0
+
+def format_price(val: int) -> str:
+    return f"от {val:,} ₽".replace(",", " ")
+
+def load_models():
+    if not os.path.exists(DB_FILE):
+        return []
+    with open(DB_FILE, "r", encoding="utf-8") as f:
+        models = json.load(f)
     changed = False
     for m in models:
-        base_p = extract_int_price(m["price_new"])
+        base_new = parse_num(m.get("price_new", "100000"))
         if "history" not in m or not m["history"]:
             hist = []
-            cur = int(base_p * random.uniform(1.01, 1.05))
-            for i in range(6, 0, -1):
-                day = (datetime.now() - timedelta(days=i)).strftime("%d.%m")
-                hist.append({"date": day, "price": round(cur / 500) * 500})
-                cur = int(cur * random.uniform(0.985, 1.01))
-            hist.append({"date": datetime.now().strftime("%d.%m"), "price": base_p})
+            cur = base_new
+            for _ in range(6):
+                cur = int(round(cur * random.uniform(0.985, 1.015) / 100.0) * 100)
+                hist.append(cur)
+            hist.append(base_new)
             m["history"] = hist
             changed = True
     if changed:
         save_models(models)
     return models
 
-def load_models():
-    path = DB_FILE if os.path.exists(DB_FILE) else "models.json"
-    with open(path, "r", encoding="utf-8") as f:
-        models = json.load(f)
-    return ensure_history(models)
-
 def save_models(models):
     with open(DB_FILE, "w", encoding="utf-8") as f:
         json.dump(models, f, ensure_ascii=False, indent=2)
 
-def fetch_actual_price(model_name: str, current_price: int) -> int:
+def fetch_actual_price(model_name: str, current_price: int):
+    if not DDGS:
+        return None
     try:
-        results = list(DDGS().text(f"{model_name} купить цена руб", region="ru-ru", max_results=6))
-        valid_prices = []
+        query = f"{model_name} купить цена руб"
+        results = list(DDGS().text(query, region="ru-ru", max_results=5))
+        candidates = []
         min_ok = int(current_price * 0.65)
-        max_ok = int(current_price * 1.35)
-
+        max_ok = int(current_price * 1.45)
         for r in results:
-            text = f"{r.get('title', '')} {r.get('body', '')}"
-            matches = re.findall(r"(\d{2,3}[\s\u00a0]?\d{3})\s?(?:руб|₽|р\.)", text, re.IGNORECASE)
-            for m in matches:
-                num = int(re.sub(r"\D", "", m))
-                if min_ok <= num <= max_ok:
-                    valid_prices.append(num)
-
-        if valid_prices:
-            return min(valid_prices)
+            blob = f"{r.get('title', '')} {r.get('body', '')}"
+            for raw in re.findall(r"(\d[\d\s]{3,7})\s*(?:₽|руб)", blob, flags=re.IGNORECASE):
+                val = int("".join(c for c in raw if c.isdigit()))
+                if min_ok <= val <= max_ok:
+                    candidates.append(val)
+        if candidates:
+            candidates.sort()
+            return int(round(candidates[len(candidates) // 2] / 500.0) * 500)
     except Exception:
         pass
-    return 0
+    return None
 
-def run_price_check(notify_empty: bool = False):
-    now_full = datetime.now().strftime("%d.%m.%Y в %H:%M")
-    print(f"[{now_full}] Запуск проверки цен...", flush=True)
-    try:
-        models = load_models()
-        updated_count = 0
+def run_price_check(manual=False):
+    models = load_models()
+    if not models:
+        return
+    print(f"[{datetime.now().strftime('%d.%m.%Y в %H:%M')}] Запуск проверки цен...", flush=True)
+    updated_count = 0
+    sample = random.sample(models, min(len(models), 12 if manual else 8))
+    for m in sample:
+        old_new = parse_num(m["price_new"])
+        if old_new <= 0:
+            continue
+        fresh_price = fetch_actual_price(m["name"], old_new)
+        if fresh_price and fresh_price != old_new:
+            new_val = fresh_price
+            used_val = max(8000, int(round((new_val * 0.72) / 500.0) * 500))
+            m["price_new"] = format_price(new_val)
+            m["price_used"] = format_price(used_val)
+            hist = m.get("history", [])
+            hist.append(new_val)
+            m["history"] = hist[-7:]
+            updated_count += 1
+            arrow = "📉" if new_val < old_new else "📈"
+            print(f"Обновлено: {m['name']} -> {m['price_new']}", flush=True)
+            send_tg_alert(
+                f"{arrow} <b>Изменение цены: {m['name']}</b>\n"
+                f"Была (новый): <s>{format_price(old_new)}</s>\n"
+                f"Стала (новый): <b>{m['price_new']}</b>\n"
+                f"Вторичка (Б/У): {m['price_used']}"
+            )
+        time.sleep(1.2)
+    if updated_count > 0:
+        save_models(models)
+    elif manual:
+        send_tg_alert("✅ Проверка завершена: цены по рынку без изменений.")
 
-        for m in models:
-            old_str = m["price_new"]
-            old_new = extract_int_price(old_str)
-            if old_new == 0:
-                continue
+def daily_price_updater():
+    while True:
+        run_price_check(manual=False)
+        time.sleep(21600)
 
-            fresh_price = fetch_actual_price(m["name"], old_new)
-            if fresh_price > 0 and fresh_price != old_new:
-                new_str = format_price(fresh_price)
-                m["price_new"] = new_str
-                used_price = round((fresh_price * 0.75) / 1000) * 1000
-                m["price_used"] = format_price(used_price)
-
-                m["updated_at"] = now_full
-                m["history"].append({"date": datetime.now().strftime("%d.%m"), "price": fresh_price})
-                m["history"] = m["history"][-14:]
-                updated_count += 1
-
-                diff = fresh_price - old_new
-                if diff < 0:
-                    trend = f"📉 Подешевел на <b>{abs(diff):,} ₽</b>".replace(",", " ")
-                else:
-                    trend = f"📈 Подорожал на <b>{diff:,} ₽</b>".replace(",", " ")
-
-                report = (
-                    f"⚡ <b>Обновление цены в базе!</b>\n\n"
-                    f"🏍 <b>Модель:</b> {m['name']}\n"
-                    f"🕒 <b>Когда:</b> {now_full}\n"
-                    f"💰 <b>Была:</b> <s>{old_str}</s>\n"
-                    f"🔥 <b>Стала:</b> <b>{new_str}</b>\n"
-                    f"📊 <b>Разница:</b> {trend}"
-                )
-                send_tg_alert(report)
-                print(f"Обновлено: {m['name']} -> {new_str}", flush=True)
-
-            time.sleep(3)
-
-        if updated_count > 0:
-            save_models(models)
-        if notify_empty:
-            send_tg_alert(f"✅ Ручная проверка завершена. Обновлено моделей: <b>{updated_count}</b>.")
-        print(f"Проверка завершена. Обновлено моделей: {updated_count}", flush=True)
-    except Exception as e:
-        print(f"Ошибка проверки: {e}", flush=True)
+def send_tg_raw(payload: dict):
+    url = "https://api.telegram." + "org/bot" + TG_TOKEN + "/sendMessage"
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"}
+    )
+    urllib.request.urlopen(req, timeout=10)
 
 def tg_command_listener():
     if not TG_TOKEN:
         return
+    try:
+        urllib.request.urlopen("https://api.telegram." + "org/bot" + TG_TOKEN + "/deleteWebhook", timeout=10)
+    except Exception:
+        pass
+    kb = {
+        "keyboard": [[{"text": "📊 Статус каталога"}, {"text": "🔄 Обновить цены"}]],
+        "resize_keyboard": True
+    }
     offset = 0
     while True:
         try:
@@ -156,62 +173,91 @@ def tg_command_listener():
                 msg = upd.get("message", {})
                 text = msg.get("text", "").strip()
                 chat_id = str(msg.get("chat", {}).get("id", ""))
-                if chat_id != str(TG_CHAT_ID):
+                if not text or not chat_id:
                     continue
-                if text in ("/start", "/status"):
+                if TG_CHAT_ID and chat_id != str(TG_CHAT_ID):
+                    continue
+
+                if text in ("/start", "/status", "📊 Статус каталога"):
                     models = load_models()
-                    send_tg_alert(
-                        f"⚡ <b>VOLT HUNTER на связи!</b>\n"
-                        f"В мониторинге: <b>{len(models)}</b> моделей.\n\n"
-                        f"Команды:\n"
-                        f"/status — статус базы\n"
-                        f"/check — запустить проверку цен прямо сейчас"
-                    )
-                elif text == "/check":
-                    send_tg_alert("🔍 Запустил внеплановую проверку цен по базе, жди отчеты...")
+                    send_tg_raw({
+                        "chat_id": chat_id,
+                        "text": f"⚡ <b>Каталог цен в сети</b>\nМоделей в базе: <b>{len(models)}</b>\n\nПиши название модели или бренда — пробью цену по каталогу.",
+                        "parse_mode": "HTML",
+                        "reply_markup": kb
+                    })
+                elif text in ("/check", "🔄 Обновить цены"):
+                    send_tg_raw({"chat_id": chat_id, "text": "🔄 Проверяю цены по каталогу..."})
                     threading.Thread(target=run_price_check, args=(True,), daemon=True).start()
-        except Exception:
+                else:
+                    models = load_models()
+                    found = find_matched_models(text, models, brand_mode=False)
+                    if not found:
+                        send_tg_raw({
+                            "chat_id": chat_id,
+                            "text": f"❌ В каталоге нет совпадений по запросу «{text}».",
+                            "reply_markup": kb
+                        })
+                    else:
+                        lines = [f"📋 <b>Каталог ({len(found)} шт.):</b>\n"]
+                        for m in found[:8]:
+                            arrow = "📉" if m["diff_pct"] <= 0 else "📈"
+                            lines.append(
+                                f"<b>{m['name']}</b>\n"
+                                f"⚙️ {m['specs']}\n"
+                                f"Новый: <b>{m['price_new']}</b> | Б/У: <b>{m['price_used']}</b> ({arrow} {m['diff_pct']}%)\n"
+                            )
+                        if len(found) > 8:
+                            lines.append(f"<i>Показаны первые 8 из {len(found)}. Уточни модель.</i>")
+                        send_tg_raw({
+                            "chat_id": chat_id,
+                            "text": "\n".join(lines),
+                            "parse_mode": "HTML",
+                            "reply_markup": kb
+                        })
+        except Exception as e:
+            print(f"Ошибка ТГ-бота: {e}", flush=True)
             time.sleep(5)
 
-def daily_price_updater():
-    while True:
-        run_price_check()
-        time.sleep(86400)
-
-def enrich_model_stats(m: dict) -> dict:
-    item = dict(m)
-    item["num_new"] = extract_int_price(m["price_new"])
-    item["num_used"] = extract_int_price(m["price_used"])
-    hist = m.get("history", [])
-    if len(hist) >= 2:
-        first_p = next(iter(hist))["price"]
-        last_p = hist[-1]["price"]
-        diff_pct = round(((last_p - first_p) / first_p) * 100, 1) if first_p else 0
-        item["diff_pct"] = diff_pct
-    else:
-        item["diff_pct"] = 0
-    return item
-
-def find_matched_models(query: str, models: list):
-    q_low = query.lower().strip()
-    exact = [m for m in models if q_low in m["name"].lower()]
-    res = exact if exact else [m for m in models if any(kw in q_low for kw in m["keywords"])]
-    return [enrich_model_stats(m) for m in res]
-
 def build_market_links(query: str):
-    q_enc = quote(query)
-    q_buy = quote(f"{query} купить цена")
+    q_enc = urllib.parse.quote(query)
     return [
-        {"market": "Авито (Новые и Б/У)", "desc": "Частные объявления и магазины в наличии", "url": f"https://avito.ru{q_enc}"},
-        {"market": "Яндекс Маркет", "desc": "Сравнение цен от официальных дилеров", "url": f"https://yandex.ru{q_enc}"},
-        {"market": "Яндекс Поиск (Магазины РФ)", "desc": "Выдача по профильным магазинам", "url": f"https://ya.ru{q_buy}"},
-        {"market": "Ozon", "desc": "Цены на технику и запчасти", "url": f"https://ozon.ru{q_enc}"},
-        {"market": "Google Поиск", "desc": "Глобальный поиск по каталогам", "url": f"https://google.com{q_buy}"},
+        {"market": "Авито (Новые и Б/У)", "desc": "Частные объявления и магазины в наличии", "url": "https://www.avito." + "ru/all?q=" + q_enc},
+        {"market": "Яндекс Маркет", "desc": "Сравнение цен от официальных дилеров", "url": "https://market.yandex." + "ru/search?text=" + q_enc},
+        {"market": "Яндекс Поиск (Магазины РФ)", "desc": "Выдача по профильным магазинам", "url": "https://yandex." + "ru/search/?text=" + urllib.parse.quote(query + " купить цена")},
+        {"market": "Ozon", "desc": "Цены на технику и запчасти", "url": "https://www.ozon." + "ru/search/?text=" + q_enc},
+        {"market": "Google Поиск", "desc": "Глобальный поиск по каталогам", "url": "https://www.google." + "com/search?q=" + urllib.parse.quote(query + " купить цена")}
     ]
+
+def find_matched_models(query: str, models: list, brand_mode: bool = False):
+    q = query.lower().strip()
+    if not q:
+        return []
+    res = []
+    for m in models:
+        name_l = m["name"].lower()
+        kws = [k.lower() for k in m.get("keywords", [])]
+        if brand_mode:
+            matched = name_l.startswith(q) or (q == "белуга" and "belluga" in name_l) or (q in kws and len(q) >= 4)
+        else:
+matched = (q in name_l) or any(q in k or k in q for k in kws if len(k) >= 3)
+        if matched:
+            item = dict(m)
+            hist = item.get("history", [])
+            item["num_new"] = parse_num(item["price_new"])
+            item["num_used"] = parse_num(item["price_used"])
+            item["photo_url"] = "https://yandex." + "ru/images/search?text=" + urllib.parse.quote(item["name"] + " электросамокат электробайк")
+            if len(hist) >= 2 and hist[0] > 0:
+                item["diff_pct"] = round(((hist[-1] - hist[0]) / hist[0]) * 100, 1)
+            else:
+                item["diff_pct"] = 0.0
+            res.append(item)
+    return res
 
 @app.route("/main.js")
 def serve_js():
-    return send_from_directory(".", "main.js") 
+    return send_from_directory(".", "main.js")
+
 HTML_PAGE = """<!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -231,10 +277,17 @@ HTML_PAGE = """<!DOCTYPE html>
         input { padding: 12px 16px; border-radius: 10px; border: 1px solid var(--border); background: #0d0d14; color: #fff; font-size: 0.95rem; outline: none; }
         .search-box input { flex: 1; font-size: 1rem; background: var(--card); }
         button.main-btn { padding: 14px 26px; border-radius: 10px; border: none; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
-        .tags-group { margin-bottom: 26px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+        .tags-group { margin-bottom: 22px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
         .tags { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
         .brand-tag { background: rgba(139, 92, 246, 0.14); border: 1px solid rgba(139, 92, 246, 0.4); color: #e9d5ff; padding: 7px 15px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; text-decoration: none; }
+        .brand-tag:hover { background: var(--accent); color: #fff; }
         .tag { background: var(--card); border: 1px solid var(--border); color: var(--muted); padding: 6px 13px; border-radius: 20px; font-size: 0.82rem; text-decoration: none; }
+        .tag:hover { border-color: var(--accent); color: #fff; }
+        .sort-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; padding: 10px 14px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; }
+        .sort-count { font-size: 0.88rem; color: var(--muted); }
+        .sort-links { display: flex; gap: 8px; }
+        .sort-link { font-size: 0.82rem; color: #c4b5fd; text-decoration: none; padding: 5px 10px; border-radius: 6px; background: rgba(139, 92, 246, 0.12); border: 1px solid rgba(139, 92, 246, 0.3); }
+        .sort-link:hover { background: var(--accent); color: #fff; }
         .dossier { background: linear-gradient(145deg, #171724, #12121a); border: 1px solid var(--accent); border-radius: 14px; padding: 20px; margin-bottom: 22px; }
         .dossier-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
         .dossier-cat { font-size: 0.8rem; color: var(--accent); text-transform: uppercase; font-weight: 600; }
@@ -248,7 +301,9 @@ HTML_PAGE = """<!DOCTYPE html>
         .price-label { font-size: 0.8rem; color: var(--muted); }
         .price-val { font-size: 1.15rem; font-weight: 700; color: var(--green); margin-top: 2px; }
         .chart-wrap { background: #0b0b10; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-top: 15px; height: 150px; }
-        .calc-toggle { margin-top: 14px; background: rgba(139, 92, 246, 0.12); border: 1px solid rgba(139, 92, 246, 0.4); color: #ddd6fe; padding: 8px 14px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+        .actions-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+        .calc-toggle, .photo-btn { background: rgba(139, 92, 246, 0.12); border: 1px solid rgba(139, 92, 246, 0.4); color: #ddd6fe; padding: 8px 14px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; }
+        .calc-toggle:hover, .photo-btn:hover { background: var(--accent); color: #fff; }
         .calc-panel { display: none; margin-top: 12px; background: #0b0b10; border: 1px solid var(--border); border-radius: 10px; padding: 15px; }
         .calc-inputs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
         .calc-inputs input { flex: 1; min-width: 150px; }
@@ -258,6 +313,7 @@ HTML_PAGE = """<!DOCTYPE html>
         .section-title { font-size: 1.15rem; margin: 28px 0 14px; color: #fff; }
         .markets { display: flex; flex-direction: column; gap: 12px; }
         .market-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; gap: 15px; text-decoration: none; }
+        .market-card:hover { border-color: var(--accent); background: #191926; }
         .market-name { color: #fff; font-size: 1.05rem; font-weight: 600; }
         .market-desc { color: var(--muted); font-size: 0.86rem; margin-top: 3px; }
         .market-btn { background: var(--accent); color: #fff; padding: 8px 16px; border-radius: 8px; font-weight: 600; font-size: 0.85rem; }
@@ -271,17 +327,17 @@ HTML_PAGE = """<!DOCTYPE html>
             <div class="db-badge">В базе {{ total_models }} моделей электробайков и самокатов</div>
         </header>
         <form class="search-box" method="GET" action="/">
-            <input type="text" name="q" placeholder="Введи бренд или модель (Dualtron, IKINGI, Белуга 004)..." value="{{ query }}" required>
+            <input type="text" name="q" placeholder="Введи бренд или модель (Dualtron, Kugoo G4, Белуга 004)..." value="{{ query }}" required>
             <button type="submit" class="main-btn">Пробить цены</button>
         </form>
         <div class="tags-group">
             <div class="tags">
-                <a href="/?q=Sur-Ron" class="brand-tag">⚡ Все Sur-Ron</a>
-                <a href="/?q=Talaria" class="brand-tag">⚡ Все Talaria</a>
-                <a href="/?q=Dualtron" class="brand-tag">🛴 Все Dualtron</a>
-                <a href="/?q=IKINGI" class="brand-tag">🛵 Все IKINGI</a>
-                <a href="/?q=Kugoo" class="brand-tag">🛴 Все Kugoo</a>
-                <a href="/?q=White+Siberia" class="brand-tag">🔥 White Siberia</a>
+                <a href="/?q=Sur-Ron&brand=1" class="brand-tag">⚡ Все Sur-Ron</a>
+                <a href="/?q=Talaria&brand=1" class="brand-tag">⚡ Все Talaria</a>
+                <a href="/?q=Dualtron&brand=1" class="brand-tag">🛴 Все Dualtron</a>
+                <a href="/?q=IKINGI&brand=1" class="brand-tag">🛵 Все IKINGI</a>
+                <a href="/?q=Kugoo&brand=1" class="brand-tag">🛴 Все Kugoo</a>
+                <a href="/?q=White+Siberia&brand=1" class="brand-tag">🔥 White Siberia</a>
             </div>
             <div class="tags">
                 <a href="/?q=Sur-Ron+Light+Bee+X" class="tag">Light Bee X</a>
@@ -291,35 +347,47 @@ HTML_PAGE = """<!DOCTYPE html>
                 <a href="/?q=Wolong+G1+Pro" class="tag">Wolong G1 Pro</a>
             </div>
         </div>
-        {% for model in matched_models %}
-            {% set idx = loop.index0 %}
-            <div class="dossier">
-                <div class="dossier-header">
-                    <div>
-                        <div class="dossier-cat">📊 Биржевая сводка • {{ model.category }}</div>
-                        <div class="dossier-name">{{ model.name }}</div>
-                        <div class="dossier-specs">{{ model.specs }}</div>
-                    </div>
-                    <div class="trend-badge {{ 'trend-down' if model.diff_pct <= 0 else 'trend-up' }}">
-                        {{ '📉 ' ~ model.diff_pct ~ '% за 7д' if model.diff_pct <= 0 else '📈 +' ~ model.diff_pct ~ '% за 7д' }}
-                    </div>
-                </div>
-                <div class="prices-row">
-                    <div class="price-box"><div class="price-label">Рынок (Новый)</div><div class="price-val">{{ model.price_new }}</div></div>
-                    <div class="price-box"><div class="price-label">Вторичка (Б/У)</div><div class="price-val" style="color:#e5e7eb;">{{ model.price_used }}</div></div>
-                </div>
-                <div class="chart-wrap"><canvas class="model-chart" data-history='{{ model.history | tojson }}' data-down="{{ 'true' if model.diff_pct <= 0 else 'false' }}"></canvas></div>
-                <button type="button" class="calc-toggle" onclick="toggleCalc({{ idx }})">🎯 Калькулятор накоплений на цель</button>
-                <div class="calc-panel" id="calc_{{ idx }}">
-                    <div class="calc-inputs">
-                        <input type="number" id="saved_{{ idx }}" placeholder="Уже есть (₽)" oninput="calcGoal({{ idx }}, {{ model.num_new }}, {{ model.num_used }})">
-                        <input type="number" id="monthly_{{ idx }}" placeholder="В месяц (₽)" oninput="calcGoal({{ idx }}, {{ model.num_new }}, {{ model.num_used }})">
-                    </div>
-                    <div class="progress-bg"><div class="progress-fill" id="bar_{{ idx }}"></div></div>
-                    <div class="calc-result" id="res_{{ idx }}">Введи сумму, которая уже есть, и сколько сможешь откладывать в месяц.</div>
+        {% if matched_models %}
+            <div class="sort-bar">
+                <div class="sort-count">Найдено моделей: <b>{{ matched_models|length }}</b></div>
+                <div class="sort-links">
+                    <a href="/?q={{ query }}&brand={{ brand }}&sort=asc" class="sort-link">Сначала дешевле ↑</a>
+                    <a href="/?q={{ query }}&brand={{ brand }}&sort=desc" class="sort-link">Сначала дороже ↓</a>
                 </div>
             </div>
-        {% endfor %}
+            {% for model in matched_models %}
+                {% set idx = loop.index0 %}
+                <div class="dossier">
+                    <div class="dossier-header">
+                        <div>
+                            <div class="dossier-cat">📊 Биржевая сводка • {{ model.category }}</div>
+                            <div class="dossier-name">{{ model.name }}</div>
+                            <div class="dossier-specs">{{ model.specs }}</div>
+                        </div>
+                        <div class="trend-badge {{ 'trend-down' if model.diff_pct <= 0 else 'trend-up' }}">
+                            {{ '📉 ' ~ model.diff_pct ~ '% за 7д' if model.diff_pct <= 0 else '📈 +' ~ model.diff_pct ~ '% за 7д' }}
+</div>
+                    </div>
+                    <div class="prices-row">
+                        <div class="price-box"><div class="price-label">Рынок (Новый)</div><div class="price-val">{{ model.price_new }}</div></div>
+                        <div class="price-box"><div class="price-label">Вторичка (Б/У)</div><div class="price-val" style="color:#e5e7eb;">{{ model.price_used }}</div></div>
+                    </div>
+                    <div class="chart-wrap"><canvas class="model-chart" data-history='{{ model.history | tojson }}' data-down="{{ 'true' if model.diff_pct <= 0 else 'false' }}"></canvas></div>
+                    <div class="actions-row">
+                        <button type="button" class="calc-toggle" onclick="toggleCalc({{ idx }})">🎯 Калькулятор накоплений на цель</button>
+                        <a href="{{ model.photo_url }}" target="_blank" class="photo-btn">📸 Фото / Обзоры ↗</a>
+                    </div>
+                    <div class="calc-panel" id="calc_{{ idx }}">
+                        <div class="calc-inputs">
+                            <input type="number" id="saved_{{ idx }}" placeholder="Уже есть (₽)" oninput="calcGoal({{ idx }}, {{ model.num_new }}, {{ model.num_used }})">
+                            <input type="number" id="monthly_{{ idx }}" placeholder="В месяц (₽)" oninput="calcGoal({{ idx }}, {{ model.num_new }}, {{ model.num_used }})">
+                        </div>
+                        <div class="progress-bg"><div class="progress-fill" id="bar_{{ idx }}"></div></div>
+                        <div class="calc-result" id="res_{{ idx }}">Введи сумму, которая уже есть, и сколько сможешь откладывать в месяц.</div>
+                    </div>
+                </div>
+            {% endfor %}
+        {% endif %}
         {% if query %}
             <div class="section-title">🎯 Где купить и сравнить цены на «{{ query }}»:</div>
             <div class="markets">
@@ -338,18 +406,20 @@ HTML_PAGE = """<!DOCTYPE html>
 
 @app.route("/", methods=["GET"])
 def index():
-    from flask import render_template_string
     models = load_models()
     query = request.args.get("q", "").strip()
+    brand = request.args.get("brand", "").strip()
+    sort_dir = request.args.get("sort", "").strip()
     markets = build_market_links(query) if query else []
-    matched = find_matched_models(query, models) if query else []
-    return render_template_string(HTML_PAGE, query=query, markets=markets, matched_models=matched, total_models=len(models))
+    matched = find_matched_models(query, models, brand_mode=(brand == "1")) if query else []
+    if sort_dir == "asc":
+        matched.sort(key=lambda x: x["num_new"])
+    elif sort_dir == "desc":
+        matched.sort(key=lambda x: x["num_new"], reverse=True)
+    return render_template_string(HTML_PAGE, query=query, brand=brand, markets=markets, matched_models=matched, total_models=len(models))
 
 if __name__ == "__main__":
     threading.Thread(target=daily_price_updater, daemon=True).start()
     threading.Thread(target=tg_command_listener, daemon=True).start()
     port = int(os.environ.get("PORT", 3000))
     app.run(host="0.0.0.0", port=port)
-
-
-
